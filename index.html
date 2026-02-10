@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spotify Remix Lab Pro</title>
+    <style>
+        :root { 
+            --spotify-green: #1DB954; 
+            --dark-bg: #121212; 
+            --panel-bg: #181818;
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+        
+        body { 
+            background: var(--dark-bg); 
+            color: white; 
+            font-family: 'Inter', 'Helvetica Neue', sans-serif; 
+            margin: 0; 
+            padding: 20px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+        }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        
+        .spotify-btn { 
+            background: var(--spotify-green); 
+            color: black; 
+            border: none; 
+            padding: 12px 28px; 
+            border-radius: 50px; 
+            font-weight: 900; 
+            letter-spacing: 1px;
+            cursor: pointer; 
+            transition: transform 0.2s, background 0.2s;
+        }
+        .spotify-btn:hover { transform: scale(1.05); background: #1ed760; }
+
+        .main-container { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 1200px; }
+
+        /* Mixer Estilo */
+        .mixer-console { 
+            background: var(--panel-bg); 
+            padding: 30px; 
+            border-radius: 24px; 
+            border: 1px solid #333;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .decks-wrapper { display: flex; gap: 40px; align-items: flex-start; }
+
+        .deck { width: 250px; text-align: center; }
+        
+        .platter { 
+            width: 180px; 
+            height: 180px; 
+            border: 8px solid #282828; 
+            border-radius: 50%; 
+            margin: 20px auto;
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 50px;
+            background: radial-gradient(circle, #333 10%, #111 100%);
+            box-shadow: 0 0 15px var(--spotify-green);
+            transition: border-color 0.3s;
+        }
+
+        .playing { animation: rotate 3s linear infinite; border-color: var(--spotify-green); }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* Crossfader */
+        .crossfader-section { width: 100%; text-align: center; padding-top: 20px; border-top: 1px solid #333; }
+        .crossfader { width: 60% !important; height: 10px; }
+
+        /* Playlist */
+        .playlist-side { 
+            background: var(--panel-bg); 
+            width: 320px; 
+            padding: 20px; 
+            border-radius: 15px; 
+            height: 600px; 
+            display: flex;
+            flex-direction: column;
+        }
+        #track-list { overflow-y: auto; flex-grow: 1; margin-top: 10px; }
+        .track-item { 
+            padding: 12px; 
+            border-bottom: 1px solid #282828; 
+            cursor: pointer; 
+            font-size: 13px;
+            transition: 0.2s;
+        }
+        .track-item:hover { background: #333; border-radius: 8px; }
+
+        input[type="range"] { -webkit-appearance: none; background: #333; border-radius: 5px; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 25px; background: var(--spotify-green); border-radius: 3px; cursor: pointer; }
+        
+        .label-group { display: flex; justify-content: space-between; font-size: 10px; color: #aaa; margin-bottom: 5px; margin-top: 15px; text-transform: uppercase; }
+        .file-input { font-size: 10px; margin-bottom: 10px; width: 100%; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Spotify <span style="color: var(--spotify-green)">Remix</span> Lab</h1>
+        <button id="auth-btn" class="spotify-btn" onclick="loginSpotify()">CONECTAR COM SPOTIFY</button>
+    </div>
+
+    <div class="main-container">
+        <div class="playlist-side">
+            <h3>Sua Biblioteca</h3>
+            <div id="track-list">Clique em conectar para carregar suas faixas...</div>
+        </div>
+
+        <div class="mixer-console">
+            <div class="decks-wrapper">
+                <div class="deck">
+                    <input type="file" class="file-input" accept="audio/*" onchange="loadAudio(event, 'a')">
+                    <div id="platter-a" class="platter">💿</div>
+                    <div class="controls">
+                        <div class="label-group"><span>Volume</span><span id="v-val-a">80%</span></div>
+                        <input type="range" id="vol-a" min="0" max="1" step="0.01" value="0.8" oninput="updateAudio('a')">
+                        
+                        <div class="label-group"><span>Pitch / Speed</span><span id="p-val-a">1.0x</span></div>
+                        <input type="range" id="pitch-a" min="0.5" max="1.5" step="0.01" value="1" oninput="updateAudio('a')">
+                        
+                        <button class="spotify-btn" style="width:100%; margin-top:20px" onclick="toggleDeck('a')">PLAY / PAUSE A</button>
+                    </div>
+                </div>
+
+                <div class="deck">
+                    <input type="file" class="file-input" accept="audio/*" onchange="loadAudio(event, 'b')">
+                    <div id="platter-b" class="platter">💿</div>
+                    <div class="controls">
+                        <div class="label-group"><span>Volume</span><span id="v-val-b">80%</span></div>
+                        <input type="range" id="vol-b" min="0" max="1" step="0.01" value="0.8" oninput="updateAudio('b')">
+                        
+                        <div class="label-group"><span>Pitch / Speed</span><span id="p-val-b">1.0x</span></div>
+                        <input type="range" id="pitch-b" min="0.5" max="1.5" step="0.01" value="1" oninput="updateAudio('b')">
+                        
+                        <button class="spotify-btn" style="width:100%; margin-top:20px" onclick="toggleDeck('b')">PLAY / PAUSE B</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="crossfader-section">
+                <div class="label-group" style="justify-content: center; gap: 20px;"><span>DECK A</span> <span>CROSSFADER</span> <span>DECK B</span></div>
+                <input type="range" id="crossfader" class="crossfader" min="0" max="1" step="0.01" value="0.5" oninput="applyCrossfade()">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÃO SPOTIFY (CORRIGIDA) ---
+        const CLIENT_ID = 'SEU_CLIENT_ID'; // Obtenha em developer.spotify.com
+        const REDIRECT_URI = window.location.href.split('#')[0].split('?')[0]; 
+        const SCOPES = 'user-library-read playlist-read-private';
+
+        function loginSpotify() {
+            const url = `https://accounts.spotify.com/authorize?client_id=${CLIENT_ID}&response_type=token&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&scope=${encodeURIComponent(SCOPES)}`;
+            window.location = url;
+        }
+
+        const params = new URLSearchParams(window.location.hash.substring(1));
+        const token = params.get('access_token');
+
+        if (token) {
+            document.getElementById('auth-btn').innerText = "CONECTADO ✅";
+            fetchTracks();
+        }
+
+        async function fetchTracks() {
+            try {
+                const res = await fetch('https://api.spotify.com/v1/me/tracks?limit=20', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                renderTracks(data.items);
+            } catch (e) { console.error("Erro ao buscar músicas", e); }
+        }
+
+        function renderTracks(items) {
+            const container = document.getElementById('track-list');
+            if(!items) return;
+            container.innerHTML = items.map(item => `
+                <div class="track-item" onclick="alert('Nota: A API do Spotify só fornece 30s de preview. Para remix completo, use arquivos locais abaixo.')">
+                    <strong>${item.track.name}</strong><br>
+                    <small style="color: #1DB954">${item.track.artists[0].name}</small>
+                </div>
+            `).join('');
+        }
+
+        // --- LÓGICA DO MIXER ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Ganho mestre para o Crossfader
+        const masterGainA = audioCtx.createGain();
+        const masterGainB = audioCtx.createGain();
+        masterGainA.connect(audioCtx.destination);
+        masterGainB.connect(audioCtx.destination);
+
+        const decks = {
+            a: { buffer: null, source: null, gainNode: audioCtx.createGain(), playing: false, startTime: 0, offset: 0 },
+            b: { buffer: null, source: null, gainNode: audioCtx.createGain(), playing: false, startTime: 0, offset: 0 }
+        };
+
+        decks.a.gainNode.connect(masterGainA);
+        decks.b.gainNode.connect(masterGainB);
+
+        async function loadAudio(e, id) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const buffer = await file.arrayBuffer();
+            decks[id].buffer = await audioCtx.decodeAudioData(buffer);
+            alert(`Deck ${id.toUpperCase()} pronto!`);
+        }
+
+        function toggleDeck(id) {
+            const d = decks[id];
+            const platter = document.getElementById(`platter-${id}`);
+            
+            if (d.playing) {
+                d.source.stop();
+                d.playing = false;
+                platter.classList.remove('playing');
+            } else {
+                if (!d.buffer) return alert("Carregue um arquivo primeiro!");
+                d.source = audioCtx.createBufferSource();
+                d.source.buffer = d.buffer;
+                d.source.loop = true;
+                d.source.connect(d.gainNode);
+                updateAudio(id);
+                d.source.start(0);
+                d.playing = true;
+                platter.classList.add('playing');
+            }
+        }
+
+        function updateAudio(id) {
+            const d = decks[id];
+            const vol = document.getElementById(`vol-${id}`).value;
+            const pitch = document.getElementById(`pitch-${id}`).value;
+            
+            d.gainNode.gain.value = vol;
+            if (d.source) d.source.playbackRate.value = pitch;
+            
+            document.getElementById(`v-val-${id}`).innerText = Math.round(vol * 100) + "%";
+            document.getElementById(`p-val-${id}`).innerText = pitch + "x";
+        }
+
+        function applyCrossfade() {
+            const xVal = parseFloat(document.getElementById('crossfader').value);
+            // Curva de equal power crossfade
+            masterGainA.gain.value = Math.cos(xVal * 0.5 * Math.PI);
+            masterGainB.gain.value = Math.sin(xVal * 0.5 * Math.PI);
+        }
+    </script>
+</body>
+</html>
